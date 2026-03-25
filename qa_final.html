@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>QA Agent</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif@400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+:root{--ink:#0e0d0b;--ink2:#1e1d1a;--ink3:#4a4640;--ink4:#7a756e;--paper:#faf8f4;--paper2:#ede9e0;--paper3:#ddd9cf;--paper4:#ccc8be;--gold:#c8922a;--gold2:#e8a93a;--gold-bg:rgba(200,146,42,0.08);--gold-border:rgba(200,146,42,0.25);--red:#c0392b;--red-bg:rgba(192,57,43,0.07);--red-border:rgba(192,57,43,0.22);--green:#2a7a52;--green-bg:rgba(42,122,82,0.08);--green-border:rgba(42,122,82,0.22);--blue:#2a5f9e;--blue-bg:rgba(42,95,158,0.08);--blue-border:rgba(42,95,158,0.22);--shadow:0 1px 3px rgba(14,13,11,0.07),0 4px 12px rgba(14,13,11,0.05)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--paper);color:var(--ink);font-family:'Inter',sans-serif;font-size:13.5px;line-height:1.55;min-height:100vh;-webkit-font-smoothing:antialiased}
+.topbar{position:fixed;top:0;left:0;right:0;z-index:200;height:52px;background:rgba(250,248,244,0.97);backdrop-filter:blur(12px);border-bottom:1px solid var(--paper3);display:flex;align-items:center;padding:0 24px;gap:18px}
+.logo{display:flex;align-items:center;gap:9px;font-size:14px;font-weight:700;letter-spacing:-0.3px;color:var(--ink);flex-shrink:0}
+.logo-hex{width:28px;height:28px;background:var(--ink);clip-path:polygon(50% 0%,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%);display:flex;align-items:center;justify-content:center;color:var(--paper);font-size:10px;font-weight:700;font-family:'IBM Plex Mono',monospace}
+.logo-sub{font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--ink3);font-weight:400;letter-spacing:1.2px;margin-top:1px}
+.divider-v{width:1px;height:22px;background:var(--paper3);flex-shrink:0}
+.stepper{display:flex;align-items:center;flex:1;min-width:0;overflow:hidden}
+.step{display:flex;align-items:center;gap:8px;padding:6px 12px;cursor:pointer;border-radius:7px;transition:all 0.18s;user-select:none;flex-shrink:0}
+.step:hover:not(.active) .step-label{color:var(--ink2)}
+.step-num{width:20px;height:20px;border-radius:50%;background:var(--paper3);color:var(--ink3);font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-family:'IBM Plex Mono',monospace}
+.step.active .step-num{background:var(--ink);color:var(--paper)}
+.step.done .step-num{background:var(--green);color:#fff}
+.step-label{font-size:12px;font-weight:600;color:var(--ink3);white-space:nowrap}
+.step.active .step-label{color:var(--ink)}
+.step.done .step-label{color:var(--green)}
+.step-desc{font-size:9.5px;color:var(--ink4);font-family:'IBM Plex Mono',monospace;margin-top:1px;white-space:nowrap}
+.step-arrow{color:var(--paper4);font-size:14px;flex-shrink:0;margin:0 1px}
+.topbar-right{display:flex;align-items:center;gap:8px;margin-left:auto;flex-shrink:0}
+.key-pill{display:flex;align-items:center;gap:5px;background:var(--paper2);border:1px solid var(--paper3);border-radius:20px;padding:4px 11px 4px 9px;font-size:10.5px;font-family:'IBM Plex Mono',monospace;color:var(--ink3);cursor:pointer;transition:all 0.15s}
+.key-pill:hover{border-color:var(--paper4);background:var(--paper3)}
+.kdot{width:6px;height:6px;border-radius:50%;background:var(--red);flex-shrink:0;transition:background 0.2s}
+.kdot.ok{background:var(--green)}
+.user-chip{display:flex;align-items:center;gap:7px;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--ink2)}
+.user-avatar{width:26px;height:26px;border-radius:50%;background:var(--ink);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:var(--paper);font-family:'IBM Plex Mono',monospace;flex-shrink:0}
+.btn{padding:6px 14px;border-radius:7px;font-family:'Inter',sans-serif;font-size:12px;font-weight:600;cursor:pointer;border:none;transition:all 0.15s;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.btn-ink{background:var(--ink);color:var(--paper)}
+.btn-ink:hover{background:var(--ink2)}
+.btn-ghost{background:transparent;color:var(--ink2);border:1px solid var(--paper3)}
+.btn-ghost:hover{border-color:var(--paper4);background:var(--paper2)}
+.btn-gold{background:var(--gold);color:#fff}
+.btn-gold:hover{background:var(--gold2)}
+.btn-danger{background:transparent;color:var(--red);border:1px solid var(--red-border)}
+.btn-danger:hover{background:var(--red-bg)}
+.btn-sm{padding:5px 12px;font-size:11.5px}
+.btn-xs{padding:3px 9px;font-size:11px}
+.page-wrap{margin-top:52px;min-height:calc(100vh - 52px)}
+.view{display:none;animation:fadeIn 0.22s ease}
+.view.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+
+/* LOGIN */
+.login-screen{position:fixed;inset:0;background:var(--paper);z-index:999;display:flex;align-items:center;justify-content:center}
+.login-box{background:#fff;border:1px solid var(--paper3);border-radius:16px;padding:36px 40px;width:380px;box-shadow:0 20px 56px rgba(14,13,11,0.12)}
+.login-hex{width:44px;height:44px;background:var(--ink);clip-path:polygon(50% 0%,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%);display:flex;align-items:center;justify-content:center;font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:700;color:var(--paper);margin:0 auto 16px}
+.login-title{font-family:'Instrument Serif',serif;font-size:22px;color:var(--ink);text-align:center;margin-bottom:4px}
+.login-sub{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--ink3);text-align:center;margin-bottom:24px;line-height:1.6}
+.login-label{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--ink3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:5px}
+.login-input{width:100%;background:var(--paper2);border:1.5px solid var(--paper3);border-radius:8px;padding:10px 12px;font-family:'IBM Plex Mono',monospace;font-size:13px;color:var(--ink);outline:none;margin-bottom:14px;transition:border-color 0.15s}
+.login-input:focus{border-color:var(--ink)}
+.login-btn{width:100%;padding:11px;border-radius:8px;border:none;background:var(--ink);color:var(--paper);font-family:'Inter',sans-serif;font-size:13.5px;font-weight:600;cursor:pointer;transition:all 0.15s;margin-top:4px}
+.login-btn:hover{background:var(--ink2)}
+.login-err{background:var(--red-bg);border:1px solid var(--red-border);border-radius:6px;padding:8px 12px;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--red);margin-bottom:14px;display:none}
+
+/* STEP 1 */
+.s1{max-width:100%;padding:40px 48px}
+.eyebrow{font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:2px;color:var(--ink3);text-transform:uppercase;margin-bottom:14px}
+.headline{font-family:'Instrument Serif',serif;font-size:42px;font-weight:400;line-height:1.15;color:var(--ink);margin-bottom:14px;letter-spacing:-0.3px}
+.headline em{color:var(--gold);font-style:normal}
+.sub{font-size:14px;color:var(--ink3);max-width:500px;line-height:1.7;margin-bottom:44px}
+.config-card{background:#fff;border:1px solid var(--paper3);border-radius:13px;padding:22px 26px;box-shadow:var(--shadow);margin-bottom:18px}
+.cc-title{font-size:11px;font-weight:700;color:var(--ink2);text-transform:uppercase;letter-spacing:0.6px;margin-bottom:16px;display:flex;align-items:center;gap:7px}
+.cc-title::before{content:'';width:3px;height:12px;background:var(--gold);border-radius:2px;flex-shrink:0}
+.story-ta{width:100%;background:var(--paper2);border:1.5px solid var(--paper3);border-radius:9px;padding:13px 15px;font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--ink);outline:none;resize:none;transition:border-color 0.18s;line-height:1.65;min-height:140px}
+.story-ta:focus{border-color:var(--ink)}
+.story-ta::placeholder{color:var(--ink4)}
+.fw-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px}
+.fw-btn{padding:5px 13px;border-radius:20px;font-size:11px;font-weight:600;cursor:pointer;border:1px solid var(--paper3);background:var(--paper2);color:var(--ink3);transition:all 0.12s;font-family:'IBM Plex Mono',monospace}
+.fw-btn.active{border-color:var(--ink);background:var(--ink);color:var(--paper)}
+.sg-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:13px;margin-top:14px}
+.sg-label{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--ink3);letter-spacing:0.5px;margin-bottom:5px;text-transform:uppercase}
+select{width:100%;background:var(--paper2);border:1px solid var(--paper3);border-radius:7px;padding:7px 10px;font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:var(--ink);outline:none;cursor:pointer}
+.checks-row{display:flex;gap:18px;flex-wrap:wrap;margin-top:14px}
+.chk{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink2);cursor:pointer;font-family:'IBM Plex Mono',monospace}
+.chk input{accent-color:var(--ink);width:13px;height:13px;cursor:pointer}
+.cta-row{display:flex;align-items:center;gap:14px;margin-top:26px}
+.run-btn{background:var(--ink);color:var(--paper);border:none;padding:11px 30px;border-radius:8px;font-family:'Inter',sans-serif;font-size:13.5px;font-weight:600;cursor:pointer;transition:all 0.18s;display:inline-flex;align-items:center;gap:9px}
+.run-btn:hover{background:var(--ink2);transform:translateY(-1px);box-shadow:0 6px 20px rgba(14,13,11,0.16)}
+.run-btn:disabled{opacity:0.38;cursor:not-allowed;transform:none;box-shadow:none}
+
+/* SCAN OVERLAY */
+.scan-ov{display:none;position:fixed;inset:0;background:rgba(250,248,244,0.97);z-index:500;flex-direction:column;align-items:center;justify-content:center;gap:26px}
+.scan-ov.show{display:flex}
+.scan-ring{width:96px;height:96px;position:relative}
+.scan-ring svg{animation:spin 1.4s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.scan-inner{position:absolute;inset:17px;background:var(--paper);border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:700;color:var(--ink)}
+.scan-title{font-family:'Instrument Serif',serif;font-size:21px;color:var(--ink)}
+.scan-sub{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--ink3)}
+.scan-bar{width:280px;height:3px;background:var(--paper3);border-radius:3px;overflow:hidden}
+.scan-fill{height:100%;background:var(--ink);border-radius:3px;transition:width 0.45s ease;width:0%}
+.scan-log{font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--ink3);display:flex;flex-direction:column;gap:4px;width:320px}
+.lg-done{color:var(--green)}
+.lg-active{color:var(--ink);font-weight:500}
+
+/* STEP 2/3 */
+.split-layout{display:grid;grid-template-columns:260px 1fr;min-height:calc(100vh - 52px)}
+.sidebar{background:#fff;border-right:1px solid var(--paper3);display:flex;flex-direction:column;position:sticky;top:52px;height:calc(100vh - 52px);overflow-y:auto}
+.sb-head{padding:18px 16px 14px;border-bottom:1px solid var(--paper3)}
+.sb-title{font-family:'Instrument Serif',serif;font-size:16px;color:var(--ink);margin-bottom:2px}
+.sb-meta{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--ink3)}
+.sb-new{width:calc(100% - 28px);margin:10px 14px 4px;padding:7px;border-radius:7px;border:1.5px dashed var(--paper3);background:transparent;color:var(--ink3);font-size:11.5px;font-weight:600;cursor:pointer;transition:all 0.15s;font-family:'IBM Plex Mono',monospace}
+.sb-new:hover{border-color:var(--gold);color:var(--gold);background:var(--gold-bg)}
+.story-list{flex:1;overflow-y:auto;padding:6px}
+.si{padding:11px 13px;border-radius:7px;border-left:3px solid transparent;cursor:pointer;transition:all 0.12s;margin-bottom:3px}
+.si:hover{background:var(--paper2)}
+.si.active{background:var(--paper2);border-left-color:var(--ink)}
+.si-id{font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--ink3);margin-bottom:2px}
+.si-title{font-size:12px;font-weight:600;color:var(--ink);margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.si-row{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.dot{width:5px;height:5px;border-radius:50%;flex-shrink:0}
+.dot.processing{background:var(--gold);animation:pulse 1s infinite}
+.dot.done{background:var(--green)}
+.dot.error{background:var(--red)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}
+.tag{padding:2px 6px;border-radius:3px;font-size:9.5px;font-weight:700;font-family:'IBM Plex Mono',monospace}
+.tag-pass{background:var(--green-bg);color:var(--green);border:1px solid var(--green-border)}
+.tag-fail{background:var(--red-bg);color:var(--red);border:1px solid var(--red-border)}
+.tag-block{background:var(--gold-bg);color:var(--gold);border:1px solid var(--gold-border)}
+.sb-foot{padding:12px 14px;border-top:1px solid var(--paper3);margin-top:auto}
+.main-panel{padding:26px 30px;overflow-y:auto}
+.det-head{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:22px;padding-bottom:18px;border-bottom:1px solid var(--paper3)}
+.dh-bc{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--ink3);margin-bottom:4px}
+.dh-title{font-family:'Instrument Serif',serif;font-size:24px;color:var(--ink);margin-bottom:3px}
+.dh-sub{font-size:12px;color:var(--ink3);font-family:'IBM Plex Mono',monospace}
+.dh-actions{display:flex;gap:7px;align-items:center;flex-shrink:0}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;margin-bottom:20px}
+.mc{background:#fff;border:1px solid var(--paper3);border-radius:10px;padding:13px 15px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.mc::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+.mc-gold::before{background:var(--gold)}.mc-green::before{background:var(--green)}.mc-red::before{background:var(--red)}.mc-blue::before{background:var(--blue)}
+.mc-lbl{font-size:10px;font-weight:600;color:var(--ink3);text-transform:uppercase;letter-spacing:0.3px;margin-bottom:4px}
+.mc-val{font-family:'Instrument Serif',serif;font-size:26px;color:var(--ink);line-height:1}
+.mc-val.gold{color:var(--gold)}.mc-val.green{color:var(--green)}.mc-val.red{color:var(--red)}.mc-val.blue{color:var(--blue)}
+.mc-sub{font-size:10.5px;color:var(--ink3);margin-top:3px;font-family:'IBM Plex Mono',monospace}
+.summary-strip{background:var(--paper2);border-left:3px solid var(--gold);padding:11px 15px;margin-bottom:18px;font-size:13px;color:var(--ink2);line-height:1.65;font-family:'Instrument Serif',serif;border-radius:0 7px 7px 0}
+.tab-bar{display:flex;border-bottom:1px solid var(--paper3);margin-bottom:18px}
+.tb{padding:8px 16px;border:none;background:transparent;cursor:pointer;font-size:12px;font-weight:600;color:var(--ink3);border-bottom:2px solid transparent;margin-bottom:-1px;transition:all 0.15s}
+.tb.active{color:var(--ink);border-bottom-color:var(--ink)}
+.tp{display:none}.tp.active{display:block}
+.tc-card{background:#fff;border:1px solid var(--paper3);border-radius:10px;margin-bottom:10px;box-shadow:var(--shadow);overflow:hidden}
+.tc-card.status-pass{border-left:4px solid var(--green)}.tc-card.status-fail{border-left:4px solid var(--red)}.tc-card.status-blocked{border-left:4px solid var(--gold)}.tc-card.status-skip{border-left:4px solid var(--ink4)}
+.tc-body{padding:14px 16px}
+.tc-top{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:7px}
+.tc-id{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--blue);font-weight:500}
+.tc-name{font-size:13px;font-weight:700;color:var(--ink);flex:1}
+.bdg{font-size:9px;padding:2px 7px;border-radius:3px;font-weight:700;text-transform:uppercase;font-family:'IBM Plex Mono',monospace}
+.bdg-pos{background:var(--green-bg);color:var(--green);border:1px solid var(--green-border)}
+.bdg-neg{background:var(--red-bg);color:var(--red);border:1px solid var(--red-border)}
+.bdg-edge{background:var(--blue-bg);color:var(--blue);border:1px solid var(--blue-border)}
+.bdg-high{background:var(--red-bg);color:var(--red);border:1px solid var(--red-border)}
+.bdg-med{background:var(--gold-bg);color:var(--gold);border:1px solid var(--gold-border)}
+.bdg-low{background:var(--green-bg);color:var(--green);border:1px solid var(--green-border)}
+.tc-desc{font-size:12px;color:var(--ink3);margin-bottom:9px;line-height:1.6}
+.tc-steps{font-size:11.5px;color:var(--ink3);line-height:1.6}
+.tc-steps ol{padding-left:15px;margin:3px 0 7px}
+.tc-steps li{margin-bottom:2px}
+.tc-exp{background:var(--paper2);border-radius:5px;padding:7px 9px;font-size:11.5px;color:var(--ink2)}
+.status-bar{display:flex;align-items:stretch;border-top:1px solid var(--paper3);background:var(--paper2)}
+.sb-label{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--ink3);text-transform:uppercase;letter-spacing:0.5px;padding:10px 14px;display:flex;align-items:center;border-right:1px solid var(--paper3);flex-shrink:0}
+.status-btns{display:flex;flex:1}
+.st-btn{flex:1;padding:9px 6px;border:none;border-right:1px solid var(--paper3);background:transparent;font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;cursor:pointer;transition:all 0.15s;color:var(--ink3)}
+.st-btn:last-child{border-right:none}
+.st-btn:hover{background:var(--paper3)}
+.st-btn.active-pass{background:var(--green-bg);color:var(--green)}
+.st-btn.active-fail{background:var(--red-bg);color:var(--red)}
+.st-btn.active-blocked{background:var(--gold-bg);color:var(--gold)}
+.st-btn.active-skip{background:var(--paper3);color:var(--ink2)}
+.obs-area{border-top:1px solid var(--paper3);padding:10px 14px;background:#fff}
+.obs-lbl{font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--ink3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:5px}
+textarea.obs-ta{width:100%;background:var(--paper2);border:1px solid var(--paper3);border-radius:6px;padding:8px 10px;font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:var(--ink);resize:none;outline:none;line-height:1.55;min-height:48px}
+textarea.obs-ta::placeholder{color:var(--ink4)}
+pre{background:var(--paper2);border:1px solid var(--paper3);border-radius:9px;padding:16px;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--ink2);overflow:auto;max-height:480px;white-space:pre-wrap;word-break:break-word;line-height:1.7}
+.code-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px}
+.code-lbl{font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--ink3)}
+.empty-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:80px 20px;text-align:center;gap:9px}
+.ehex{width:48px;height:48px;background:var(--paper2);clip-path:polygon(50% 0%,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%);display:flex;align-items:center;justify-content:center;font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:700;color:var(--ink3);margin:0 auto 6px}
+.empty-wrap h2{font-family:'Instrument Serif',serif;font-size:19px;color:var(--ink2)}
+.empty-wrap p{font-size:12px;color:var(--ink3);max-width:260px;line-height:1.65;font-family:'IBM Plex Mono',monospace}
+.err-box{background:var(--red-bg);border:1px solid var(--red-border);border-radius:7px;padding:11px 13px;color:var(--red);font-size:12px;line-height:1.6;margin:20px}
+.s4{max-width:100%;padding:40px 48px}
+.card{background:#fff;border:1px solid var(--paper3);border-radius:11px;overflow:hidden;box-shadow:var(--shadow);margin-bottom:14px}
+.card-hdr{padding:12px 16px;border-bottom:1px solid var(--paper2);display:flex;align-items:center;justify-content:space-between;background:var(--paper2)}
+.card-title{font-size:11px;font-weight:700;color:var(--ink2);text-transform:uppercase;letter-spacing:0.5px}
+.card-body{padding:16px}
+.modal-ov{display:none;position:fixed;inset:0;background:rgba(14,13,11,0.48);z-index:400;align-items:center;justify-content:center}
+.mbox{background:var(--paper);border:1px solid var(--paper3);border-radius:14px;width:440px;max-width:94vw;padding:26px;box-shadow:0 20px 56px rgba(14,13,11,0.18)}
+.mbox-title{font-family:'Instrument Serif',serif;font-size:19px;color:var(--ink);margin-bottom:4px}
+.mbox-sub{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--ink3);margin-bottom:18px;line-height:1.6}
+.mopts{display:flex;flex-direction:column;gap:7px;margin-bottom:20px}
+.mopt{display:flex;align-items:flex-start;gap:9px;padding:10px 13px;border-radius:7px;border:1px solid var(--paper3);cursor:pointer;transition:all 0.12s}
+.mopt:hover{border-color:var(--gold);background:var(--gold-bg)}
+.mopt input{accent-color:var(--ink);margin-top:2px;width:13px;height:13px;cursor:pointer;flex-shrink:0}
+.mopt-name{font-size:12px;font-weight:600;color:var(--ink)}
+.mopt-desc{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--ink3);margin-top:1px}
+.mfoot{display:flex;gap:8px;justify-content:flex-end}
+.key-input{width:100%;background:var(--paper2);border:1.5px solid var(--paper3);border-radius:7px;padding:9px 11px;font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--ink);outline:none;margin-bottom:8px;transition:border-color 0.15s}
+.key-input:focus{border-color:var(--ink)}
+.key-hint{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--ink3);margin-bottom:16px;line-height:1.6}
+.key-hint a{color:var(--blue)}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--paper4);border-radius:3px}
+</style>
+</head>
+<body>
+
+<!-- LOGIN SCREEN -->
+<div class="login-screen" id="loginScreen">
+  <div class="login-box">
+    <div class="login-hex">QA</div>
+    <div class="login-title">Sign in to QA Agent</div>
+    <div class="login-sub">Enter your credentials to continue</div>
+    <div class="login-err" id="loginErr">Incorrect username or password.</div>
+    <div class="login-label">Username</div>
+    <input class="login-input" type="text" id="loginUser" placeholder="guest" onkeydown="if(event.key==='Enter')doLogin()"/>
+    <div class="login-label">Password</div>
+    <input class="login-input" type="password" id="loginPass" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()"/>
+    <button class="login-btn" onclick="doLogin()">Sign in</button>
+  </div>
+</div>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="logo">
+    <div class="logo-hex">QA</div>
+    <div>QA Agent<div class="logo-sub">TEST INTELLIGENCE</div></div>
+  </div>
+  <div class="divider-v"></div>
+  <div class="stepper">
+    <div class="step active" id="step-1" onclick="goStep(1)">
+      <div class="step-num" id="sn-1">1</div>
+      <div><div class="step-label">Configure</div><div class="step-desc">Setup & story</div></div>
+    </div>
+    <div class="step-arrow">›</div>
+    <div class="step" id="step-2" onclick="goStep(2)">
+      <div class="step-num" id="sn-2">2</div>
+      <div><div class="step-label">Review</div><div class="step-desc">Test cases</div></div>
+    </div>
+    <div class="step-arrow">›</div>
+    <div class="step" id="step-3" onclick="goStep(3)">
+      <div class="step-num" id="sn-3">3</div>
+      <div><div class="step-label">Execute</div><div class="step-desc">Mark pass / fail</div></div>
+    </div>
+    <div class="step-arrow">›</div>
+    <div class="step" id="step-4" onclick="goStep(4)">
+      <div class="step-num" id="sn-4">4</div>
+      <div><div class="step-label">Report</div><div class="step-desc">Export results</div></div>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <div class="key-pill" onclick="openKeyModal()" id="keyPill">
+      <span class="kdot" id="kdot"></span>
+      <span id="klabel">Add API Key</span>
+    </div>
+    <div class="divider-v"></div>
+    <div class="user-chip" id="userChip">
+      <div class="user-avatar" id="userAvatar">G</div>
+      <span id="userName">Guest</span>
+    </div>
+    <button class="btn btn-ghost btn-sm" onclick="exportSession()" title="Save your session to resume later">Save Session</button>
+    <button class="btn btn-ghost btn-sm" onclick="goStep(4)">Export Report ↓</button>
+    <button class="btn btn-danger btn-sm" onclick="doSignOut()">Sign out</button>
+  </div>
+</div>
+
+<!-- SCAN OVERLAY -->
+<div class="scan-ov" id="scanOv">
+  <div class="scan-ring">
+    <svg width="96" height="96" viewBox="0 0 96 96">
+      <circle cx="48" cy="48" r="40" fill="none" stroke="#ddd9cf" stroke-width="5"/>
+      <circle cx="48" cy="48" r="40" fill="none" stroke="#0e0d0b" stroke-width="5" stroke-dasharray="251" stroke-dashoffset="188" stroke-linecap="round"/>
+    </svg>
+    <div class="scan-inner">QA</div>
+  </div>
+  <div class="scan-title" id="scanTitle">Generating test cases</div>
+  <div class="scan-sub" id="scanSub">Analysing user story</div>
+  <div id="scanProgress" style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--ink4);display:none"></div>
+  <div class="scan-bar"><div class="scan-fill" id="scanFill"></div></div>
+  <div style="display:flex;align-items:center;gap:16px;margin-top:4px">
+    <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--ink4)">Elapsed: <span id="timerDisplay" style="color:var(--ink3)">0s</span></div>
+    <div id="totalTimerWrap" style="display:none;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--ink4)">Total: <span id="totalTimer" style="color:var(--ink3)">0s</span></div>
+  </div>
+  <div class="scan-log" id="scanLog">
+    <div id="lg1">○ Parsing user story</div>
+    <div id="lg2">○ Identifying test scenarios</div>
+    <div id="lg3">○ Generating edge &amp; negative cases</div>
+    <div id="lg4">○ Writing automation script</div>
+    <div id="lg5">○ Compiling coverage notes</div>
+  </div>
+</div>
+
+<div class="page-wrap">
+
+<!-- STEP 1 -->
+<div class="view active" id="view-1">
+  <div class="s1">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:20px;padding:12px 16px;background:#fff;border:1px solid var(--paper3);border-radius:8px;box-shadow:var(--shadow)">
+      <div style="font-size:13px;color:var(--ink2);flex:1"><strong>Resuming a session?</strong> <span style="color:var(--ink3);font-size:12px">Upload a previously saved session file to continue where you left off.</span></div>
+      <label style="cursor:pointer;flex-shrink:0">
+        <input type="file" id="sessionFile" accept=".json" style="display:none" onchange="importSession(this)"/>
+        <span class="btn btn-ghost btn-sm" style="cursor:pointer">↑ Load Session</span>
+      </label>
+    </div>
+
+    <div class="eyebrow">AI-Powered QA Intelligence</div>
+    <h1 class="headline">Generate <em>test cases</em> from<br>user stories. Automatically.</h1>
+    <p class="sub">Paste a user story and the agent generates positive, negative and edge case tests with full automation scripts ready for your pipeline.</p>
+    <div class="config-card">
+      <div class="cc-title">User Story</div>
+      <div style="display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--paper2);border:1.5px dashed var(--paper3);border-radius:8px;margin-bottom:14px">
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--ink3);flex-shrink:0">Batch import:</span>
+        <label style="cursor:pointer;flex-shrink:0">
+          <input type="file" id="batchFile" accept=".csv,.xls,.xlsx" style="display:none" onchange="handleBatchUpload(this)"/>
+          <span style="padding:5px 12px;border-radius:6px;border:1px solid var(--paper3);background:#fff;font-size:11.5px;font-weight:600;color:var(--ink2);cursor:pointer;font-family:'IBM Plex Mono',monospace;transition:all 0.15s" onmouseover="this.style.borderColor='var(--gold)';this.style.color='var(--gold)'" onmouseout="this.style.borderColor='var(--paper3)';this.style.color='var(--ink2)'">CSV / XLS ↑</span>
+        </label>
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--ink4)">One story per row. Column named "story" or "user story", or first column used.</span>
+      </div>
+      <div id="uploadFeedback" style="display:none;padding:9px 13px;border-radius:7px;margin-bottom:12px;font-family:'IBM Plex Mono',monospace;font-size:11.5px;line-height:1.6"></div>
+      <div id="queueWrap" style="display:none;margin-bottom:14px">
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--ink3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px" id="queueLabel"></div>
+        <div id="queueItems"></div>
+      </div>
+      <!-- Queue tip -->
+      <div id="queueTip" style="display:none;margin-bottom:12px;padding:11px 14px;background:var(--blue-bg);border:1px solid var(--blue-border);border-radius:8px;font-size:12.5px;color:var(--blue);line-height:1.6"></div>
+
+      <textarea class="story-ta" id="storyInput" placeholder="As a user, I want to log in with my email and password so I can access my dashboard.
+
+Acceptance criteria:
+- Email must be a valid format
+- Password minimum 8 characters
+- Show specific error messages for each validation failure
+- Lock account after 5 failed attempts" style="min-height:110px"></textarea>
+      <div style="display:flex;justify-content:flex-end;margin-top:8px">
+        <button class="btn btn-ghost btn-sm" onclick="addToQueue()" style="font-family:'IBM Plex Mono',monospace">+ Add to queue</button>
+      </div>
+
+      <div class="fw-row" id="fwRow" style="margin-top:14px">
+        <button class="fw-btn active" onclick="selFw(this,'Playwright')">Playwright</button>
+        <button class="fw-btn" onclick="selFw(this,'Cypress')">Cypress</button>
+        <button class="fw-btn" onclick="selFw(this,'Jest')">Jest</button>
+        <button class="fw-btn" onclick="selFw(this,'PyTest')">PyTest</button>
+        <button class="fw-btn" onclick="selFw(this,'JUnit')">JUnit</button>
+      </div>
+    </div>
+    <div class="config-card">
+      <div class="cc-title">Scan Configuration</div>
+      <div class="sg-grid">
+        <div><div class="sg-label">Platform</div><select id="platform"><option>Web App</option><option>Mobile Web</option><option>REST API</option><option>React Native</option></select></div>
+        <div><div class="sg-label">Priority Focus</div><select id="priority"><option>Balanced</option><option>High priority only</option><option>Critical paths</option></select></div>
+        <div><div class="sg-label">Depth</div><select id="depth"><option>Standard</option><option>Comprehensive</option><option>Exhaustive</option></select></div>
+      </div>
+      <div class="checks-row">
+        <label class="chk"><input type="checkbox" id="chkEdge" checked/> Edge cases</label>
+        <label class="chk"><input type="checkbox" id="chkNeg" checked/> Negative tests</label>
+        <label class="chk"><input type="checkbox" id="chkSec"/> Security checks</label>
+        <label class="chk"><input type="checkbox" id="chkPerf"/> Performance hints</label>
+      </div>
+    </div>
+    <div class="cta-row">
+      <button class="run-btn" id="runBtn" onclick="runAgent()">
+        <span style="font-size:15px">⬡</span> <span id="runBtnLabel">Run QA Agent</span>
+      </button>
+      <span style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--ink3)" id="ctaHint">Generates test cases, scripts &amp; coverage analysis</span>
+    </div>
+
+    <div id="nextBanner" style="display:none;margin-top:24px;background:var(--ink);border-radius:10px;padding:20px 24px;flex-direction:column;gap:14px">
+      <div style="display:flex;align-items:center;gap:12px">
+        <div style="width:36px;height:36px;border-radius:50%;background:var(--green);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0">✓</div>
+        <div>
+          <div style="font-size:14px;font-weight:700;color:#fff;margin-bottom:2px" id="bannerTitle">Test cases ready</div>
+          <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:rgba(255,255,255,0.6)" id="bannerSub">Your stories have been processed.</div>
+        </div>
+        <div style="margin-left:auto;font-family:'IBM Plex Mono',monospace;font-size:11px;color:rgba(255,255,255,0.4)" id="bannerTime"></div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">
+        <div onclick="goStep(2)" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:12px 14px;cursor:pointer;transition:all 0.15s" onmouseover="this.style.background='rgba(255,255,255,0.1)'" onmouseout="this.style.background='rgba(255,255,255,0.06)'">
+          <div style="font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--gold);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px">Step 2 — Next</div>
+          <div style="font-size:13px;font-weight:600;color:#fff;margin-bottom:3px">Review test cases</div>
+          <div style="font-size:11px;color:rgba(255,255,255,0.5)">Read through the generated test cases and automation scripts.</div>
+        </div>
+        <div onclick="goStep(3)" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:12px 14px;cursor:pointer;transition:all 0.15s" onmouseover="this.style.background='rgba(255,255,255,0.1)'" onmouseout="this.style.background='rgba(255,255,255,0.06)'">
+          <div style="font-family:'IBM Plex Mono',monospace;font-size:9px;color:rgba(255,255,255,0.4);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px">Step 3 — Then</div>
+          <div style="font-size:13px;font-weight:600;color:#fff;margin-bottom:3px">Execute tests</div>
+          <div style="font-size:11px;color:rgba(255,255,255,0.5)">Mark each test Pass, Fail, Blocked or Skip and add observations.</div>
+        </div>
+        <div onclick="goStep(4)" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:12px 14px;cursor:pointer;transition:all 0.15s" onmouseover="this.style.background='rgba(255,255,255,0.1)'" onmouseout="this.style.background='rgba(255,255,255,0.06)'">
+          <div style="font-family:'IBM Plex Mono',monospace;font-size:9px;color:rgba(255,255,255,0.4);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px">Step 4 — Finally</div>
+          <div style="font-size:13px;font-weight:600;color:#fff;margin-bottom:3px">Export report</div>
+          <div style="font-size:11px;color:rgba(255,255,255,0.5)">Download a full HTML report with all results and observations.</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button onclick="goStep(2)" style="padding:9px 18px;border-radius:7px;border:none;background:var(--gold);color:#fff;font-size:13px;font-weight:600;cursor:pointer">Review test cases →</button>
+        <button onclick="exportSession()" style="padding:9px 16px;border-radius:7px;border:1px solid rgba(255,255,255,0.2);background:transparent;color:rgba(255,255,255,0.7);font-size:12px;font-weight:500;cursor:pointer;font-family:'IBM Plex Mono',monospace">Save session</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- STEP 2 -->
+<div class="view" id="view-2">
+  <div class="split-layout">
+    <div class="sidebar">
+      <div class="sb-head">
+        <div class="sb-title">Stories</div>
+        <div class="sb-meta" id="sb2meta">0 stories</div>
+      </div>
+      <button class="sb-new" onclick="goStep(1)">+ Add new story</button>
+      <div class="story-list" id="sl2"></div>
+      <div class="sb-foot">
+        <button class="btn btn-ink" style="width:100%" onclick="goStep(3)">Execute Tests →</button>
+      </div>
+    </div>
+    <div class="main-panel" id="mp2">
+      <div class="empty-wrap"><div class="ehex">QA</div><h2>No stories yet</h2><p>Go to Configure, paste a user story and run the agent.</p></div>
+    </div>
+  </div>
+</div>
+
+<!-- STEP 3 -->
+<div class="view" id="view-3">
+  <div class="split-layout">
+    <div class="sidebar">
+      <div class="sb-head">
+        <div class="sb-title">Execute</div>
+        <div class="sb-meta" id="sb3meta">Mark each test pass / fail</div>
+      </div>
+      <div class="story-list" id="sl3"></div>
+      <div class="sb-foot">
+        <button class="btn btn-gold" style="width:100%" onclick="goStep(4)">View Report →</button>
+      </div>
+    </div>
+    <div class="main-panel" id="mp3">
+      <div class="empty-wrap"><div class="ehex">QA</div><h2>Select a story</h2><p>Pick a story from the sidebar to mark test results.</p></div>
+    </div>
+  </div>
+</div>
+
+<!-- STEP 4 -->
+<div class="view" id="view-4">
+  <div class="s4">
+    <div class="eyebrow" style="margin-bottom:12px">Test Intelligence Report</div>
+    <h1 class="headline" style="font-size:34px;margin-bottom:10px">Review and <em>export</em> results.</h1>
+    <p class="sub" style="margin-bottom:28px">All stories, test cases, execution results and scripts — ready to download.</p>
+    <div id="rptPreview"></div>
+    <div style="display:flex;gap:9px;margin-top:22px">
+      <button class="btn btn-ink" onclick="openModal('rptModal')">⬇ Download HTML Report</button>
+      <button class="btn btn-ghost" onclick="goStep(3)">← Back to Execute</button>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- REPORT MODAL -->
+<div class="modal-ov" id="rptModal">
+  <div class="mbox" onclick="event.stopPropagation()">
+    <div class="mbox-title">Download Report</div>
+    <div class="mbox-sub">Choose what to include in the exported HTML file.</div>
+    <div class="mopts">
+      <label class="mopt"><input type="checkbox" id="ri-sum" checked/><div><div class="mopt-name">Summary & metrics</div><div class="mopt-desc">Pass / fail counts and coverage overview</div></div></label>
+      <label class="mopt"><input type="checkbox" id="ri-cases" checked/><div><div class="mopt-name">Test cases</div><div class="mopt-desc">Steps, expected results and execution status</div></div></label>
+      <label class="mopt"><input type="checkbox" id="ri-obs" checked/><div><div class="mopt-name">QA observations</div><div class="mopt-desc">Notes and findings added during execution</div></div></label>
+      <label class="mopt"><input type="checkbox" id="ri-code" checked/><div><div class="mopt-name">Automation script</div><div class="mopt-desc">Ready-to-run test framework code</div></div></label>
+      <label class="mopt"><input type="checkbox" id="ri-notes" checked/><div><div class="mopt-name">Coverage notes</div><div class="mopt-desc">Gaps and assumptions flagged by the agent</div></div></label>
+    </div>
+    <div class="mfoot">
+      <button class="btn btn-ghost" onclick="closeModal('rptModal')">Cancel</button>
+      <button class="btn btn-ink" onclick="doDownload()">Download ↓</button>
+    </div>
+  </div>
+</div>
+
+<!-- KEY MODAL -->
+<div class="modal-ov" id="keyModal">
+  <div class="mbox" onclick="event.stopPropagation()">
+    <div class="mbox-title">Anthropic API Key</div>
+    <p class="mbox-sub">Used only in this browser session. Never stored or sent anywhere except the Anthropic API.</p>
+    <input class="key-input" type="password" id="keyIn" placeholder="sk-ant-..." onkeydown="if(event.key==='Enter')saveKey()"/>
+    <p class="key-hint">Get your key at <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a></p>
+    <div class="mfoot">
+      <button class="btn btn-ghost" onclick="closeModal('keyModal')">Cancel</button>
+      <button class="btn btn-ink" onclick="saveKey()">Save Key</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+const USERS = {'guest':'Guest1@'};
+let apiKey='', fw='Playwright', stories=[], activeId=null, obs={}, queue=[];
+
+/* ── BATCH UPLOAD ── */
+function handleBatchUpload(input){
+  const file=input.files[0]; if(!file)return;
+  const ext=file.name.split('.').pop().toLowerCase();
+  const reader=new FileReader();
+  if(ext==='csv'){
+    reader.onload=e=>parseCSVRows(e.target.result, file.name);
+    reader.readAsText(file);
+  } else {
+    reader.onload=e=>{
+      try{
+        const wb=XLSX.read(e.target.result,{type:'binary'});
+        const ws=wb.Sheets[wb.SheetNames[0]];
+        const rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});
+        parseSheetRows(rows, file.name);
+      }catch(err){ showUploadFeedback('error','Could not parse file: '+err.message) }
+    };
+    reader.readAsBinaryString(file);
+  }
+  input.value='';
+}
+function parseCSVRows(text, filename){
+  const rows=text.split('\n').filter(l=>l.trim()).map(l=>l.split(',').map(c=>c.replace(/^"|"$/g,'').trim()));
+  parseSheetRows(rows, filename);
+}
+function parseSheetRows(rows, filename){
+  if(!rows.length){ showUploadFeedback('error','File is empty.'); return }
+  const headers=rows[0].map(h=>String(h).toLowerCase().trim());
+  const storyCol=headers.indexOf('story')!==-1?headers.indexOf('story'):headers.indexOf('user story')!==-1?headers.indexOf('user story'):0;
+  const hasHeader=headers.some(h=>h==='story'||h==='user story');
+  const dataRows=hasHeader?rows.slice(1):rows;
+  let added=0;
+  dataRows.forEach(row=>{
+    const text=String(row[storyCol]||'').trim();
+    if(text.length>10){
+      const title=text.replace(/^as a [^,]+,?\s*/i,'').split('\n')[0].trim().slice(0,72)||'User Story';
+      queue.push({id:'q'+Date.now()+Math.random(), title, text});
+      added++;
+    }
+  });
+  if(added){
+    showUploadFeedback('success', `✓ Imported ${added} ${added===1?'story':'stories'} from ${filename}`);
+    renderQueue();
+  } else {
+    showUploadFeedback('error', `No valid stories found in ${filename}. Make sure the file has a "story" column or stories in the first column.`);
+  }
+}
+function showUploadFeedback(type, msg){
+  const el=document.getElementById('uploadFeedback');
+  el.style.display='block';
+  el.style.background=type==='success'?'var(--green-bg)':'var(--red-bg)';
+  el.style.border='1px solid '+(type==='success'?'var(--green-border)':'var(--red-border)');
+  el.style.color=type==='success'?'var(--green)':'var(--red)';
+  el.textContent=msg;
+  if(type==='success') setTimeout(()=>el.style.display='none', 4000);
+}
+
+/* ── QUEUE ── */
+function addToQueue(){
+  const text=document.getElementById('storyInput').value.trim();
+  if(!text) return;
+  const title=text.replace(/^as a [^,]+,?\s*/i,'').split('\n')[0].trim().slice(0,72)||'User Story';
+  queue.push({id:'q'+Date.now(), title, text});
+  document.getElementById('storyInput').value='';
+  renderQueue();
+}
+function removeFromQueue(id){
+  queue=queue.filter(q=>q.id!==id);
+  renderQueue();
+}
+function renderQueue(){
+  const wrap=document.getElementById('queueWrap');
+  const label=document.getElementById('queueLabel');
+  const items=document.getElementById('queueItems');
+  const btn=document.getElementById('runBtnLabel');
+  const tip=document.getElementById('queueTip');
+  if(!queue.length){
+    wrap.style.display='none';
+    btn.textContent='Run QA Agent';
+    tip.style.display='none';
+    return;
+  }
+  wrap.style.display='block';
+  label.textContent=`${queue.length} ${queue.length===1?'story':'stories'} queued`;
+  items.innerHTML=queue.map(q=>`
+    <div style="display:flex;align-items:center;gap:10px;background:var(--paper);border:1px solid var(--paper3);border-radius:7px;padding:8px 13px;margin-bottom:6px">
+      <span style="width:7px;height:7px;border-radius:50%;background:var(--gold);flex-shrink:0"></span>
+      <span style="font-size:13px;color:var(--ink2);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(q.title)}</span>
+      <button onclick="removeFromQueue('${q.id}')" style="background:none;border:none;cursor:pointer;color:var(--ink4);font-size:18px;line-height:1;padding:0 2px;transition:color 0.15s" onmouseover="this.style.color='var(--red)'" onmouseout="this.style.color='var(--ink4)'">×</button>
+    </div>`).join('');
+  btn.textContent=`Run QA Agent (${queue.length})`;
+  const n=queue.length;
+  tip.style.display='block';
+  tip.innerHTML=`<strong>${n} ${n===1?'story':'stories'} queued.</strong> Select your framework below, adjust the scan configuration if needed, then click <strong>Run QA Agent (${n})</strong> to generate test cases automatically.`;
+}
+
+/* ── AUTH ── */
+function doLogin(){
+  const u=document.getElementById('loginUser').value.trim().toLowerCase();
+  const p=document.getElementById('loginPass').value;
+  const err=document.getElementById('loginErr');
+  if(USERS[u]&&USERS[u]===p){
+    err.style.display='none';
+    document.getElementById('loginScreen').style.display='none';
+    document.getElementById('userAvatar').textContent=u.charAt(0).toUpperCase();
+    document.getElementById('userName').textContent=u.charAt(0).toUpperCase()+u.slice(1);
+  } else {
+    err.style.display='block';
+    document.getElementById('loginPass').value='';
+    document.getElementById('loginPass').focus();
+  }
+}
+function doSignOut(){
+  if(!confirm('Sign out of QA Agent?')) return;
+  stories=[]; obs={}; activeId=null; apiKey=''; queue=[];
+  document.getElementById('loginUser').value='';
+  document.getElementById('loginPass').value='';
+  document.getElementById('loginErr').style.display='none';
+  document.getElementById('loginScreen').style.display='flex';
+  updatePill();
+  goStep(1);
+}
+
+/* ── MODALS ── */
+function openModal(id){ document.getElementById(id).style.display='flex' }
+function closeModal(id){ document.getElementById(id).style.display='none' }
+function openKeyModal(){ document.getElementById('keyIn').value=apiKey; openModal('keyModal') }
+function saveKey(){ apiKey=document.getElementById('keyIn').value.trim(); updatePill(); closeModal('keyModal') }
+function updatePill(){ const ok=apiKey.startsWith('sk-ant-')&&apiKey.length>20; document.getElementById('kdot').className='kdot'+(ok?' ok':''); document.getElementById('klabel').textContent=ok?'Key active':'Add API Key' }
+
+/* ── STEPPER ── */
+function selFw(el,v){ document.querySelectorAll('.fw-btn').forEach(b=>b.classList.remove('active')); el.classList.add('active'); fw=v }
+function goStep(n){
+  for(let i=1;i<=4;i++){
+    const s=document.getElementById('step-'+i),num=document.getElementById('sn-'+i);
+    s.classList.remove('active','done');
+    if(i<n){s.classList.add('done');num.textContent='✓'}
+    else if(i===n){s.classList.add('active');num.textContent=i}
+    else num.textContent=i;
+  }
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-'+n).classList.add('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+  if(n===2||n===3) renderSidebars();
+  if(n===4) renderReport();
+}
+
+/* ── TIMER ── */
+let timerInterval=null, totalStart=null;
+function startTimer(){
+  const start=Date.now();
+  clearInterval(timerInterval);
+  timerInterval=setInterval(()=>{
+    const s=Math.floor((Date.now()-start)/1000);
+    document.getElementById('timerDisplay').textContent=s+'s';
+  },500);
+}
+function stopTimer(){ clearInterval(timerInterval); timerInterval=null; }
+function fmtTime(ms){ const s=Math.round(ms/1000); return s<60?s+'s':Math.floor(s/60)+'m '+('0'+s%60).slice(-2)+'s'; }
+
+/* ── RUN ── */
+function runAgent(){
+  const text=document.getElementById('storyInput').value.trim();
+  if(text) addToQueue();
+  if(!queue.length){ alert('Please add at least one user story.'); return }
+  if(!apiKey||!apiKey.startsWith('sk-ant-')){ openKeyModal(); return }
+  document.getElementById('nextBanner').style.display='none';
+  const toProcess=[...queue]; queue=[]; renderQueue();
+  toProcess.forEach(q=>{
+    stories.unshift({id:Date.now()+Math.random(), title:q.title, text:q.text, fw, status:'processing', result:null});
+  });
+  const ids=stories.slice(0,toProcess.length).map(s=>s.id);
+  totalStart=Date.now();
+  document.getElementById('totalTimerWrap').style.display='block';
+  const totalInt=setInterval(()=>{
+    document.getElementById('totalTimer').textContent=fmtTime(Date.now()-totalStart);
+  },500);
+  processQueue(ids, 0, totalInt);
+}
+
+async function processQueue(ids, idx, totalInt){
+  if(idx>=ids.length){
+    clearInterval(totalInt);
+    stopTimer();
+    document.getElementById('scanOv').classList.remove('show');
+    const elapsed=fmtTime(Date.now()-totalStart);
+    const done=ids.filter(id=>stories.find(s=>s.id===id)?.status==='done').length;
+    const failed=ids.length-done;
+    const tcTotal=stories.slice(0,ids.length).reduce((a,s)=>a+(s.result?.testCases?.length||0),0);
+    document.getElementById('bannerTitle').textContent=`${done} ${done===1?'story':'stories'} processed${failed?` · ${failed} failed`:''}`;
+    document.getElementById('bannerSub').textContent=`${tcTotal} test cases generated across ${done} ${done===1?'story':'stories'}.`;
+    document.getElementById('bannerTime').textContent=`Total time: ${elapsed}`;
+    document.getElementById('nextBanner').style.display='flex';
+    renderSidebars();
+    return;
+  }
+  const prog=document.getElementById('scanProgress');
+  if(ids.length>1){ prog.style.display='block'; prog.textContent=`Story ${idx+1} of ${ids.length}`; }
+  else prog.style.display='none';
+  startScanAnim(ids[idx], async()=>{
+    await processStory(ids[idx]);
+    processQueue(ids, idx+1, totalInt);
+  });
+}
+
+/* ── SESSION ── */
+function exportSession(){
+  if(!stories.length&&!queue.length){ alert('Nothing to save yet. Add and run some stories first.'); return }
+  const session={version:1,savedAt:new Date().toISOString(),savedBy:document.getElementById('userName').textContent||'guest',fw,stories,obs,queue};
+  const blob=new Blob([JSON.stringify(session,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download=`qa-session-${new Date().toISOString().slice(0,10)}.json`;a.click();URL.revokeObjectURL(url);
+}
+function importSession(input){
+  const file=input.files[0]; if(!file)return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      const session=JSON.parse(e.target.result);
+      if(!session.version||!Array.isArray(session.stories)) throw new Error('Invalid session file.');
+      stories=session.stories||[]; obs=session.obs||{}; queue=session.queue||[];
+      if(session.fw) fw=session.fw;
+      document.querySelectorAll('.fw-btn').forEach(b=>{b.classList.remove('active');if(b.textContent===fw)b.classList.add('active')});
+      renderQueue();
+      const doneCount=stories.filter(s=>s.status==='done').length;
+      const tcCount=stories.reduce((a,s)=>a+(s.result?.testCases?.length||0),0);
+      const savedAt=session.savedAt?new Date(session.savedAt).toLocaleString():'unknown time';
+      showUploadFeedback('success',`✓ Session restored: ${doneCount} stories, ${tcCount} test cases. Saved ${savedAt}.`);
+      if(doneCount>0){
+        document.getElementById('bannerTitle').textContent=`Session restored — ${doneCount} ${doneCount===1?'story':'stories'} with test cases`;
+        document.getElementById('bannerSub').textContent=`${tcCount} test cases loaded. Pick up where you left off.`;
+        document.getElementById('bannerTime').textContent='';
+        document.getElementById('nextBanner').style.display='flex';
+      }
+    }catch(err){ showUploadFeedback('error','Could not load session: '+err.message); }
+  };
+  reader.readAsText(file);
+  input.value='';
+}
+
+function startScanAnim(id, callback){
+  const ov=document.getElementById('scanOv'); ov.classList.add('show');
+  const fill=document.getElementById('scanFill');
+  ['lg1','lg2','lg3','lg4','lg5'].forEach((l,i)=>{ document.getElementById(l).className=''; document.getElementById(l).textContent=['○ Parsing user story','○ Identifying test scenarios','○ Generating edge & negative cases','○ Writing automation script','○ Compiling coverage notes'][i]; });
+  fill.style.width='0%';
+  startTimer();
+  const lgs=['lg1','lg2','lg3','lg4','lg5'];
+  const titles=['Parsing user story','Identifying scenarios','Generating test cases','Writing scripts','Finalising'];
+  const subs=['Reading acceptance criteria','Mapping test scenarios','Edge & negative cases','Automation code','Coverage analysis'];
+  const pcts=[15,34,58,80,100];
+  let step=0;
+  function tick(){
+    if(step>=lgs.length){ stopTimer(); setTimeout(()=>{ ov.classList.remove('show'); if(callback) callback(); },480); return; }
+    document.getElementById('scanTitle').textContent=titles[step];
+    document.getElementById('scanSub').textContent=subs[step];
+    fill.style.width=pcts[step]+'%';
+    if(step>0) document.getElementById(lgs[step-1]).className='lg-done';
+    document.getElementById(lgs[step]).className='lg-active';
+    step++; setTimeout(tick,680);
+  }
+  setTimeout(tick,180);
+}
+
+async function processStory(id){
+  const s=stories.find(x=>x.id===id);
+  const edge=document.getElementById('chkEdge').checked;
+  const neg=document.getElementById('chkNeg').checked;
+  const sec=document.getElementById('chkSec').checked;
+  const plat=document.getElementById('platform').value;
+  const prompt=`You are a senior QA automation engineer. Generate test cases for this user story.
+Framework: ${s.fw} | Platform: ${plat} | Edge: ${edge} | Negative: ${neg} | Security: ${sec}
+Story: "${s.text.slice(0,1200)}"
+Reply ONLY with a single valid JSON object, no markdown, no backticks, no extra text:
+{"summary":"2 sentences","testCases":[{"id":"TC001","name":"name","type":"positive","priority":"high","description":"desc","steps":["step1","step2"],"expectedResult":"result"}],"code":"// ${s.fw} test script","coverageNotes":"notes"}`;
+  try{
+    const r=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','x-api-key':apiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:5000,messages:[{role:'user',content:prompt}]})
+    });
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const d=await r.json();
+    if(d.error) throw new Error(d.error.message);
+    const raw=(d.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('').trim();
+    const f=raw.indexOf('{'), l=raw.lastIndexOf('}');
+    if(f===-1) throw new Error('No JSON returned');
+    s.result=JSON.parse(raw.slice(f,l+1));
+    s.status='done';
+  }catch(e){s.status='error';s.error=e.message}
+  goStep(2); setActive(id);
+}
+
+/* ── SIDEBARS ── */
+function renderSidebars(){
+  const total=stories.reduce((a,s)=>a+(s.result?.testCases?.length||0),0);
+  document.getElementById('sb2meta').textContent=`${stories.length} ${stories.length===1?'story':'stories'} · ${total} test cases`;
+  document.getElementById('sb3meta').textContent=`${stories.length} ${stories.length===1?'story':'stories'} — mark pass / fail`;
+  ['sl2','sl3'].forEach(lid=>{
+    document.getElementById(lid).innerHTML=stories.map(s=>{
+      const o=obs[s.id]||{};
+      const pN=Object.values(o).filter(x=>x.status==='pass').length;
+      const fN=Object.values(o).filter(x=>x.status==='fail').length;
+      const bN=Object.values(o).filter(x=>x.status==='blocked').length;
+      const tot=s.result?.testCases?.length||0;
+      return `<div class="si ${s.id===activeId?'active':''}" onclick="setActive(${s.id})">
+        <div class="si-id">STR-${String(s.id).slice(-4)} · ${s.fw}</div>
+        <div class="si-title">${esc(s.title)}</div>
+        <div class="si-row">
+          <span class="dot ${s.status}"></span>
+          <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--ink3)">${s.status==='done'?`${pN+fN+bN}/${tot} executed`:s.status==='processing'?'Generating…':'Error'}</span>
+          ${pN?`<span class="tag tag-pass">${pN}P</span>`:''}
+          ${fN?`<span class="tag tag-fail">${fN}F</span>`:''}
+          ${bN?`<span class="tag tag-block">${bN}B</span>`:''}
+        </div>
+      </div>`;
+    }).join('');
+  });
+}
+
+function setActive(id){
+  activeId=id; renderSidebars();
+  const s=stories.find(x=>x.id===id);
+  renderDetail(s,'mp2',false);
+  renderDetail(s,'mp3',true);
+}
+
+function renderDetail(s,targetId,execMode){
+  const el=document.getElementById(targetId);
+  if(!s){el.innerHTML='<div class="empty-wrap"><div class="ehex">QA</div><h2>Select a story</h2><p>Pick a story from the sidebar.</p></div>';return}
+  if(s.status==='processing'){el.innerHTML='<div class="empty-wrap"><div class="ehex">QA</div><h2>Generating…</h2><p>Claude is writing your test cases.</p></div>';return}
+  if(s.status==='error'){el.innerHTML=`<div class="err-box">⚠ ${esc(s.error)}</div>`;return}
+  const d=s.result; const o=obs[s.id]||{};
+  const pN=Object.values(o).filter(x=>x.status==='pass').length;
+  const fN=Object.values(o).filter(x=>x.status==='fail').length;
+  const bN=Object.values(o).filter(x=>x.status==='blocked').length;
+  const skN=Object.values(o).filter(x=>x.status==='skip').length;
+  const notesN=Object.values(o).filter(x=>x.note).length;
+  el.innerHTML=`
+    <div class="det-head">
+      <div>
+        <div class="dh-bc">QA Agent › ${esc(s.fw)} › ${document.getElementById('platform').value}</div>
+        <div class="dh-title">${esc(s.title)}</div>
+        <div class="dh-sub">STR-${String(s.id).slice(-4)} · ${d.testCases?.length||0} test cases</div>
+      </div>
+      <div class="dh-actions">
+        ${execMode?'':'<button class="btn btn-ghost btn-sm" onclick="goStep(3)">Execute →</button>'}
+        <button class="btn btn-gold btn-sm" onclick="openModal(\'rptModal\')">Export ↓</button>
+      </div>
+    </div>
+    <div class="metrics">
+      <div class="mc mc-gold"><div class="mc-lbl">Total</div><div class="mc-val gold">${d.testCases?.length||0}</div><div class="mc-sub">generated</div></div>
+      <div class="mc mc-green"><div class="mc-lbl">Passed</div><div class="mc-val green">${pN}</div><div class="mc-sub">${skN} skipped</div></div>
+      <div class="mc mc-red"><div class="mc-lbl">Failed</div><div class="mc-val red">${fN}</div><div class="mc-sub">${bN} blocked</div></div>
+      <div class="mc mc-blue"><div class="mc-lbl">Notes</div><div class="mc-val blue">${notesN}</div><div class="mc-sub">observations</div></div>
+    </div>
+    <div class="summary-strip">${esc(d.summary||'')}</div>
+    <div class="tab-bar">
+      <button class="tb active" onclick="swTab(this,'tcp-${s.id}')">Test Cases (${d.testCases?.length||0})</button>
+      <button class="tb" onclick="swTab(this,'cdp-${s.id}')">Script</button>
+      <button class="tb" onclick="swTab(this,'ntp-${s.id}')">Coverage Notes</button>
+    </div>
+    <div class="tp active" id="tcp-${s.id}">
+      ${(d.testCases||[]).map(tc=>{
+        const tcO=o[tc.id]||{}, st=tcO.status||'';
+        const typeC=tc.type==='positive'?'bdg-pos':tc.type==='negative'?'bdg-neg':'bdg-edge';
+        const priC=tc.priority==='high'?'bdg-high':tc.priority==='medium'?'bdg-med':'bdg-low';
+        return `<div class="tc-card ${st?'status-'+st:''}" id="tc-${s.id}-${tc.id}">
+          <div class="tc-body">
+            <div class="tc-top">
+              <span class="tc-id">${tc.id}</span>
+              <span class="tc-name">${esc(tc.name)}</span>
+              <span class="bdg ${typeC}">${tc.type}</span>
+              <span class="bdg ${priC}">${tc.priority}</span>
+            </div>
+            <div class="tc-desc">${esc(tc.description)}</div>
+            <div class="tc-steps"><strong style="color:var(--ink2)">Steps</strong><ol>${(tc.steps||[]).map(step=>`<li>${esc(step)}</li>`).join('')}</ol></div>
+            <div class="tc-exp"><strong>Expected: </strong>${esc(tc.expectedResult)}</div>
+          </div>
+          ${execMode?`
+          <div class="status-bar">
+            <span class="sb-label">Result</span>
+            <div class="status-btns">
+              <button class="st-btn ${st==='pass'?'active-pass':''}" onclick="setStatus(${s.id},'${tc.id}','pass')">✓ Pass</button>
+              <button class="st-btn ${st==='fail'?'active-fail':''}" onclick="setStatus(${s.id},'${tc.id}','fail')">✗ Fail</button>
+              <button class="st-btn ${st==='blocked'?'active-blocked':''}" onclick="setStatus(${s.id},'${tc.id}','blocked')">⊘ Blocked</button>
+              <button class="st-btn ${st==='skip'?'active-skip':''}" onclick="setStatus(${s.id},'${tc.id}','skip')">→ Skip</button>
+            </div>
+          </div>
+          <div class="obs-area">
+            <div class="obs-lbl">QA Observation</div>
+            <textarea class="obs-ta" placeholder="Add findings, bugs found, notes…" onchange="setNote(${s.id},'${tc.id}',this.value)">${esc(tcO.note||'')}</textarea>
+          </div>`:''}
+        </div>`;
+      }).join('')}
+    </div>
+    <div class="tp" id="cdp-${s.id}">
+      <div class="code-bar">
+        <span class="code-lbl">${s.fw} · ready to commit to your pipeline</span>
+        <button class="btn btn-ghost btn-xs" onclick="doCopy('cd-${s.id}')">Copy</button>
+      </div>
+      <pre id="cd-${s.id}">${esc(d.code||'')}</pre>
+    </div>
+    <div class="tp" id="ntp-${s.id}">
+      <div style="background:var(--paper2);border:1px solid var(--paper3);border-radius:9px;padding:16px;font-size:13px;color:var(--ink2);line-height:1.8;font-family:'Instrument Serif',serif">${esc(d.coverageNotes||'')}</div>
+    </div>`;
+}
+
+function swTab(el,pid){
+  el.closest('.tab-bar').querySelectorAll('.tb').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  el.parentElement.parentElement.querySelectorAll('.tp').forEach(p=>p.classList.remove('active'));
+  document.getElementById(pid)?.classList.add('active');
+}
+function setStatus(sid,tcId,status){
+  if(!obs[sid])obs[sid]={};
+  if(!obs[sid][tcId])obs[sid][tcId]={};
+  obs[sid][tcId].status=obs[sid][tcId].status===status?'':status;
+  const s=stories.find(x=>x.id===sid);
+  renderSidebars(); renderDetail(s,'mp3',true); renderDetail(s,'mp2',false);
+}
+function setNote(sid,tcId,val){
+  if(!obs[sid])obs[sid]={};
+  if(!obs[sid][tcId])obs[sid][tcId]={};
+  obs[sid][tcId].note=val;
+}
+function doCopy(id){const el=document.getElementById(id);if(el)navigator.clipboard.writeText(el.innerText)}
+
+/* ── REPORT ── */
+function renderReport(){
+  const el=document.getElementById('rptPreview');
+  if(!stories.length){el.innerHTML='<div class="empty-wrap"><div class="ehex">QA</div><h2>No stories yet</h2><p>Go to Configure and run the agent first.</p></div>';return}
+  const total=stories.reduce((a,s)=>a+(s.result?.testCases?.length||0),0);
+  const allO=stories.flatMap(s=>Object.values(obs[s.id]||{}));
+  const pN=allO.filter(x=>x.status==='pass').length;
+  const fN=allO.filter(x=>x.status==='fail').length;
+  const bN=allO.filter(x=>x.status==='blocked').length;
+  el.innerHTML=`
+    <div class="metrics" style="margin-bottom:20px">
+      <div class="mc mc-gold"><div class="mc-lbl">Stories</div><div class="mc-val gold">${stories.length}</div><div class="mc-sub">in session</div></div>
+      <div class="mc mc-blue"><div class="mc-lbl">Test Cases</div><div class="mc-val blue">${total}</div><div class="mc-sub">generated</div></div>
+      <div class="mc mc-green"><div class="mc-lbl">Passed</div><div class="mc-val green">${pN}</div><div class="mc-sub">confirmed</div></div>
+      <div class="mc mc-red"><div class="mc-lbl">Failed</div><div class="mc-val red">${fN}</div><div class="mc-sub">${bN} blocked</div></div>
+    </div>
+    ${stories.filter(s=>s.status==='done').map(s=>{
+      const o=obs[s.id]||{};
+      const pn=Object.values(o).filter(x=>x.status==='pass').length;
+      const fn=Object.values(o).filter(x=>x.status==='fail').length;
+      return `<div class="card"><div class="card-hdr"><span class="card-title">STR-${String(s.id).slice(-4)} — ${esc(s.title)}</span><div style="display:flex;gap:6px;align-items:center"><span class="bdg bdg-pos">${pn} pass</span><span class="bdg bdg-neg">${fn} fail</span><span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--ink3)">${s.result?.testCases?.length||0} cases · ${s.fw}</span></div></div><div class="card-body" style="font-family:'Instrument Serif',serif;font-size:13.5px;color:var(--ink2);line-height:1.65">${esc(s.result?.summary||'')}</div></div>`;
+    }).join('')}`;
+}
+
+function doDownload(){
+  const incSum=document.getElementById('ri-sum').checked, incCases=document.getElementById('ri-cases').checked;
+  const incObs=document.getElementById('ri-obs').checked, incCode=document.getElementById('ri-code').checked, incNotes=document.getElementById('ri-notes').checked;
+  const now=new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'long',year:'numeric'});
+  const sC={pass:'#2a7a52',fail:'#c0392b',blocked:'#c8922a',skip:'#7a756e','':`#b5b0a8`};
+  const sL={pass:'Pass',fail:'Fail',blocked:'Blocked',skip:'Skip','':`—`};
+  let body='';
+  if(incSum){
+    const total=stories.reduce((a,s)=>a+(s.result?.testCases?.length||0),0);
+    const allO=stories.flatMap(s=>Object.values(obs[s.id]||{}));
+    const pN=allO.filter(x=>x.status==='pass').length, fN=allO.filter(x=>x.status==='fail').length, bN=allO.filter(x=>x.status==='blocked').length;
+    body+=`<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:30px">${[['Stories',stories.length,'#c8922a'],['Test Cases',total,'#2a5f9e'],['Passed',pN,'#2a7a52'],['Failed',fN,'#c0392b']].map(([l,v,c])=>`<div style="background:#f3f0ea;border-radius:9px;padding:13px 15px;border-top:3px solid ${c}"><div style="font-size:10px;font-weight:600;color:#7a756e;text-transform:uppercase;letter-spacing:0.3px;margin-bottom:4px">${l}</div><div style="font-family:'Instrument Serif',serif;font-size:26px;color:${c};line-height:1">${v}</div></div>`).join('')}</div>`;
+  }
+  stories.filter(s=>s.status==='done').forEach(s=>{
+    const d=s.result, o=obs[s.id]||{};
+    body+=`<div style="border:1px solid #ddd9cf;border-radius:11px;overflow:hidden;margin-bottom:22px">
+      <div style="background:#ede9e0;padding:13px 17px;border-bottom:1px solid #ddd9cf;display:flex;justify-content:space-between;align-items:center">
+        <div><div style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:#4a4640;margin-bottom:2px">STR-${String(s.id).slice(-4)} · ${s.fw}</div>
+        <div style="font-family:'Instrument Serif',serif;font-size:17px;color:#0e0d0b">${esc(s.title)}</div></div>
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:#4a4640">${d.testCases?.length||0} cases</span>
+      </div>
+      ${incSum&&d.summary?`<div style="padding:12px 17px;border-bottom:1px solid #ddd9cf;border-left:3px solid #c8922a;font-family:'Instrument Serif',serif;font-size:13.5px;color:#1e1d1a;line-height:1.65">${esc(d.summary)}</div>`:''}
+      ${incCases?`<div style="padding:16px">${(d.testCases||[]).map(tc=>{
+        const ob=o[tc.id]||{};
+        const tc2=tc.type==='positive'?'#2a7a52':tc.type==='negative'?'#c0392b':'#2a5f9e';
+        const pr=tc.priority==='high'?'#c0392b':tc.priority==='medium'?'#c8922a':'#2a7a52';
+        return `<div style="border:1px solid #ddd9cf;border-radius:7px;margin-bottom:9px;overflow:hidden;${ob.status?'border-left:4px solid '+sC[ob.status]:''}">
+          <div style="padding:12px 14px">
+            <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:6px">
+              <span style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:#2a5f9e">${tc.id}</span>
+              <span style="font-size:13px;font-weight:700;color:#0e0d0b;flex:1">${esc(tc.name)}</span>
+              <span style="font-size:9px;padding:2px 6px;border-radius:3px;font-weight:700;font-family:'IBM Plex Mono',monospace;background:${tc2}18;color:${tc2};border:1px solid ${tc2}40">${tc.type}</span>
+              <span style="font-size:9px;padding:2px 6px;border-radius:3px;font-weight:700;font-family:'IBM Plex Mono',monospace;background:${pr}18;color:${pr};border:1px solid ${pr}40">${tc.priority}</span>
+              ${ob.status?`<span style="font-size:9px;padding:2px 6px;border-radius:3px;font-weight:700;font-family:'IBM Plex Mono',monospace;background:${sC[ob.status]}18;color:${sC[ob.status]};border:1px solid ${sC[ob.status]}40">${sL[ob.status]}</span>`:''}
+            </div>
+            <div style="font-size:12px;color:#4a4640;margin-bottom:8px">${esc(tc.description)}</div>
+            <div style="font-size:11px;color:#4a4640"><strong style="color:#1e1d1a">Steps</strong>
+              <ol style="padding-left:14px;margin:3px 0 7px">${(tc.steps||[]).map(st=>`<li style="margin-bottom:2px">${esc(st)}</li>`).join('')}</ol>
+              <div style="background:#ede9e0;border-radius:5px;padding:6px 9px;font-size:11px"><strong>Expected: </strong>${esc(tc.expectedResult)}</div>
+            </div>
+          </div>
+          ${incObs&&(ob.note||ob.status)?`<div style="padding:9px 14px;border-top:1px solid #ddd9cf;background:#faf8f4"><div style="font-family:'IBM Plex Mono',monospace;font-size:9px;color:#4a4640;text-transform:uppercase;margin-bottom:4px">QA Observation</div><div style="font-size:12px;color:#1e1d1a;white-space:pre-wrap">${esc(ob.note||'No notes.')}</div></div>`:''}
+        </div>`;}).join('')}</div>`:''}
+      ${incCode&&d.code?`<div style="padding:0 16px 16px"><div style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:#4a4640;text-transform:uppercase;margin-bottom:5px">${s.fw} Script</div><pre style="background:#ede9e0;border:1px solid #ddd9cf;border-radius:7px;padding:13px;font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:#1e1d1a;overflow:auto;white-space:pre-wrap;line-height:1.65">${esc(d.code)}</pre></div>`:''}
+      ${incNotes&&d.coverageNotes?`<div style="padding:12px 17px 16px;border-top:1px solid #ddd9cf"><div style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:#4a4640;text-transform:uppercase;margin-bottom:5px">Coverage Notes</div><div style="font-family:'Instrument Serif',serif;font-size:13.5px;color:#1e1d1a;line-height:1.8">${esc(d.coverageNotes)}</div></div>`:''}
+    </div>`;
+  });
+  const html=`<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>QA Report — ${now}</title><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif@400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet"><style>*{box-sizing:border-box;margin:0;padding:0}body{background:#faf8f4;color:#0e0d0b;font-family:'Inter',sans-serif;font-size:13.5px;padding:44px 48px;-webkit-font-smoothing:antialiased}</style></head><body>
+  <div style="display:flex;align-items:center;gap:10px;margin-bottom:28px;padding-bottom:18px;border-bottom:1px solid #ddd9cf">
+    <div style="width:30px;height:30px;background:#0e0d0b;clip-path:polygon(50% 0%,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%);display:flex;align-items:center;justify-content:center;color:#faf8f4;font-size:10px;font-weight:700;font-family:'IBM Plex Mono',monospace;flex-shrink:0">QA</div>
+    <div><div style="font-size:14px;font-weight:700;color:#0e0d0b">QA Agent Report</div><div style="font-family:'IBM Plex Mono',monospace;font-size:9px;color:#4a4640;letter-spacing:1.1px;margin-top:1px">TEST INTELLIGENCE · ${now}</div></div>
+  </div>${body}</body></html>`;
+  const blob=new Blob([html],{type:'text/html'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download=`qa-report-${Date.now()}.html`;a.click();
+  URL.revokeObjectURL(url);
+  closeModal('rptModal');
+}
+
+function esc(t){return String(t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+</script>
+</body>
+</html>
